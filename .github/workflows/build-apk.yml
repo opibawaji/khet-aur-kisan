@@ -21,18 +21,62 @@ jobs:
 
       - name: Create project
         run: |
-          flutter create --platforms=android --org com.example khet_aur_kisan
-          cp *.dart khet_aur_kisan/lib/
+          flutter create --platforms=android --org com.khetaurkisan khet_aur_kisan
+          cp main.dart experts_screen.dart forum_screen.dart live_sessions_screen.dart khet_aur_kisan/lib/
           rm -f khet_aur_kisan/test/widget_test.dart
           cd khet_aur_kisan
           flutter pub add flutter_localizations --sdk=flutter
-          sed -i 's/android:label="[^"]*"/android:label="کھیت اور کسان"/' android/app/src/main/AndroidManifest.xml
+          flutter pub add shared_preferences url_launcher google_fonts
+          python3 - << 'PY'
+          path = "android/app/src/main/AndroidManifest.xml"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+
+          content = content.replace(
+              'android:label="khet_aur_kisan"',
+              'android:label="کھیت اور کسان"',
+          )
+
+          if "android.permission.INTERNET" not in content:
+              content = content.replace(
+                  "<application",
+                  '    <uses-permission android:name="android.permission.INTERNET"/>\n    <application',
+                  1,
+              )
+
+          queries_block = (
+              "    <queries>\n"
+              "        <intent>\n"
+              '            <action android:name="android.intent.action.VIEW" />\n'
+              '            <data android:scheme="https" />\n'
+              "        </intent>\n"
+              "        <intent>\n"
+              '            <action android:name="android.intent.action.DIAL" />\n'
+              '            <data android:scheme="tel" />\n'
+              "        </intent>\n"
+              "        <intent>\n"
+              '            <action android:name="android.intent.action.PROCESS_TEXT"/>\n'
+              '            <data android:mimeType="text/plain"/>\n'
+              "        </intent>\n"
+              "    </queries>"
+          )
+
+          if "<queries>" in content:
+              start = content.index("<queries>")
+              end = content.index("</queries>") + len("</queries>")
+              content = content[:start] + queries_block + content[end:]
+          else:
+              content = content.replace("</manifest>", queries_block + "\n</manifest>", 1)
+
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
+          PY
 
       - name: Build APK
         working-directory: khet_aur_kisan
-        run: flutter build apk --release
+        run: flutter build apk --release --split-per-abi
 
       - uses: actions/upload-artifact@v4
         with:
           name: khet-aur-kisan-apk
-          path: khet_aur_kisan/build/app/outputs/flutter-apk/app-release.apk
+          path: khet_aur_kisan/build/app/outputs/flutter-apk/app-*-release.apk
