@@ -22,7 +22,7 @@ jobs:
       - name: Create project
         run: |
           flutter create --platforms=android --org com.example khet_aur_kisan
-          cp main.dart experts_screen.dart khet_aur_kisan/lib/
+          cp *.dart khet_aur_kisan/lib/
           rm -f khet_aur_kisan/test/widget_test.dart
           cd khet_aur_kisan
           flutter pub add flutter_localizations --sdk=flutter
